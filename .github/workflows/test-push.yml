@@ -1,0 +1,41 @@
+
+name: WxPusher test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send test notification
+        env:
+          WXPUSHER_SPT: ${{ secrets.WXPUSHER_SPT }}
+        run: |
+          python - <<'PY'
+          import os
+          import requests
+
+          spt = os.environ.get("WXPUSHER_SPT", "").strip()
+          if not spt:
+              raise SystemExit("错误：没有读取到 WXPUSHER_SPT 密钥")
+
+          response = requests.post(
+              "https://wxpusher.zjiecode.com/api/send/message/simple-push",
+              json={
+                  "spt": spt,
+                  "content": "测试成功！GitHub 已连接 WxPusher，鎏渊监控通知通道正常。",
+                  "summary": "鎏渊监控推送测试",
+                  "contentType": 1
+              },
+              timeout=20
+          )
+          response.raise_for_status()
+          result = response.json()
+          print(result)
+
+          if result.get("code") != 1000:
+              raise SystemExit("WxPusher 未受理消息，请检查返回结果")
+
+          print("推送请求已成功受理")
+          PY
